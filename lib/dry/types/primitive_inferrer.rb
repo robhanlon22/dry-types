@@ -24,6 +24,7 @@ module Dry
         # @api private
         def visit_hash(_) = ::Hash
         alias_method :visit_schema, :visit_hash
+        alias_method :visit_map, :visit_hash
 
         # @api private
         def visit_array(_) = ::Array

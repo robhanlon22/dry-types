@@ -45,6 +45,18 @@ RSpec.describe Dry::Types::Composition do
     expect(positive.call("-1") { |value| value }).to eql(-1)
   end
 
+  it "builds rules for constrained operands without a standalone rule" do
+    schema = t::Nominal::Hash.schema(id: t::Integer)
+    map = t.Map(t::Symbol, t::Integer)
+    required = (schema & map).rule
+    conditional = (schema > map).rule
+
+    expect(required.(id: 1)).to be_success
+    expect(required.(other: 2)).to be_failure
+    expect(conditional.(other: "ignored")).to be_success
+    expect(conditional.(id: 1, other: "invalid")).to be_failure
+  end
+
   describe "representing nested types" do
     it "distinguishes implication trees that accept different inputs" do
       left = (t::Integer > t::String) > t::Date

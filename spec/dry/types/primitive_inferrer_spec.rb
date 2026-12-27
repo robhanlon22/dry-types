@@ -94,6 +94,12 @@ RSpec.describe Dry::Types::PrimitiveInferrer, "#[]" do
     expect(inferrer[type(:string) & type(:integer)]).to be_empty
   end
 
+  it "includes the Hash primitive of a map in an intersection" do
+    map = Types.Map(Types::Symbol, Types::Integer)
+
+    expect(inferrer[map & Types::Hash]).to eql([Hash])
+  end
+
   it "allows a module to overlap with Any or an unrelated module" do
     enumerable = Types.Instance(Enumerable)
 

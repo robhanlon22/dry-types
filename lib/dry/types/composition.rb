@@ -26,11 +26,17 @@ module Dry
 
       module Constrained
         def rule
-          left.rule.public_send(self.class.operator, right.rule)
+          rule_for(left).public_send(self.class.operator, rule_for(right))
         end
 
         def constrained?
           true
+        end
+
+        private
+
+        def rule_for(type)
+          type.respond_to?(:rule) ? type.rule : Types.Rule(case: type)
         end
       end
 
