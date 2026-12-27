@@ -82,6 +82,22 @@ RSpec.describe Dry::Types::Composition do
     expect(conditional.(id: 1, other: "invalid")).to be_failure
   end
 
+  it "checks array members when evaluating an intersection rule" do
+    rule = (t.Array(t::Integer) & t::Array).rule
+
+    expect(rule.([1])).to be_success
+    expect(rule.(["invalid"])).to be_failure
+  end
+
+  it "runs the operand's constructor before its rule" do
+    positive = t::Params::Integer.constrained(gt: 0)
+    rule = (t::String & positive).rule
+
+    expect(rule.("1")).to be_success
+    expect(rule.("-1")).to be_failure
+    expect(rule.("invalid")).to be_failure
+  end
+
   describe "representing nested types" do
     it "distinguishes implication trees that accept different inputs" do
       left = (t::Integer > t::String) > t::Date

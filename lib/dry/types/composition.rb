@@ -35,8 +35,17 @@ module Dry
 
         private
 
+        # A schema's outer rule only checks Hash, and a constructor's rule
+        # expects an already coerced value. Match the whole operand unless
+        # its rule describes everything it does.
         def rule_for(type)
-          type.respond_to?(:rule) ? type.rule : Types.Rule(case: type)
+          return type.rule if type.is_a?(Composition::Constrained)
+
+          if type.is_a?(::Dry::Types::Constrained) && [Nominal, Any.class, Array, Hash].include?(type.type.class)
+            type.rule
+          else
+            Types.Rule(case: type)
+          end
         end
       end
 
