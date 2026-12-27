@@ -28,19 +28,25 @@ module Dry
       # @return [Object]
       #
       # @api private
-      def call_safe(input, &) = try_sides(input, &).input
+      def call_safe(input)
+        lhs = left.call_safe(input) { |*output| return yield(*output) }
+        rhs = right.call_safe(input) { |*output| return yield(*output) }
+
+        merge_results(lhs, rhs)
+      end
 
       # @param [Object] input
       #
       # @api public
       def try(input)
-        try_sides(input) do |failure|
-          if block_given?
-            yield(failure)
-          else
-            failure
-          end
+        outputs = [left, right].map do |side|
+          result = side.try(input)
+          return block_given? ? yield(result) : result if result.failure?
+
+          result.input
         end
+
+        Result::Success.new(merge_results(*outputs))
       end
 
       # @param [Object] value
@@ -53,38 +59,6 @@ module Dry
       end
 
       private
-
-      # @api private
-      def try_sides(input, &block)
-        results = []
-
-        [left, right].each do |side|
-          result = try_side(side, input, &block)
-          return result if result.failure?
-
-          results << result
-        end
-
-        Result::Success.new(merge_results(*results.map(&:input)))
-      end
-
-      # @api private
-      def try_side(side, input)
-        failure = nil
-
-        result = side.try(input) do |f|
-          failure = f
-          yield(f)
-        end
-
-        if result.is_a?(Result)
-          result
-        elsif failure
-          Result::Failure.new(result, failure)
-        else
-          Result::Success.new(result)
-        end
-      end
 
       # @api private
       def merge_results(left_result, right_result)
