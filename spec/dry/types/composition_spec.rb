@@ -45,6 +45,31 @@ RSpec.describe Dry::Types::Composition do
     expect(positive.call("-1") { |value| value }).to eql(-1)
   end
 
+  it "keeps an implication that also accepts nil when constraining a sum" do
+    type = ((t::String > t::Params::Integer) | t::Symbol).constrained(included_in: [2, :ok])
+
+    expect(type["2"]).to eql(2)
+    expect(type[:ok]).to be(:ok)
+    expect(type[nil]).to be_nil
+    expect(type.try("3")).to be_failure
+  end
+
+  it "keeps the intersection when nil is the right branch" do
+    type = ((t::String & t::String) | t::Nil).constrained(min_size: 2)
+
+    expect(type["ab"]).to eql("ab")
+    expect(type.valid?("a")).to be(false)
+    expect(type[nil]).to be_nil
+  end
+
+  it "retains an explicit nil coercion when constraining an optional intersection" do
+    type = (t::Params::Nil | (t::Params::Integer & t::String)).constrained(gt: 0)
+
+    expect(type[""]).to be_nil
+    expect(type["1"]).to eql(1)
+    expect(type.try("-1")).to be_failure
+  end
+
   it "builds rules for constrained operands without a standalone rule" do
     schema = t::Nominal::Hash.schema(id: t::Integer)
     map = t.Map(t::Symbol, t::Integer)

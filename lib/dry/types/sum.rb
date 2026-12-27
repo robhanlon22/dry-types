@@ -94,10 +94,14 @@ module Dry
       #
       # @api public
       def constrained(...)
-        if optional?
-          right.constrained(...).optional
+        return super unless optional?
+
+        # A composition can accept nil as well as other values. Only skip
+        # constraining the left branch when it is the actual nil type.
+        if left.respond_to?(:primitive) && left.primitive == ::NilClass
+          left | right.constrained(...)
         else
-          super
+          super.optional
         end
       end
     end
