@@ -56,7 +56,9 @@ module Dry
       # @return [String]
       #
       # @api public
-      def name = "#{left.name} #{self.class.operator} #{right.name}"
+      def name
+        "#{operand_name(left)} #{self.class.operator} #{operand_name(right)}"
+      end
 
       # @return [false]
       #
@@ -140,6 +142,15 @@ module Dry
       #
       # @api public
       def to_proc = proc { |value| self.(value) }
+
+      private
+
+      def operand_name(type)
+        return type.name unless type.is_a?(Composition)
+        return type.name if type.class.operator == self.class.operator && !type.is_a?(Implication)
+
+        "(#{type.name})"
+      end
     end
   end
 end
