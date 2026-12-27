@@ -113,6 +113,13 @@ RSpec.describe Dry::Types::Composition do
     it "shows the grouping of mixed operators in type names" do
       expect(((t::Integer | t::String) & t::Date).name).to eql("(Integer | String) & Date")
       expect((t::Integer | (t::String & t::Date)).name).to eql("Integer | (String & Date)")
+      expect((t::Integer | t::String | t::Date).name).to eql("Integer | String | Date")
+    end
+
+    it "retains grouping through constructors and constraints" do
+      branch = (t::Integer | t::String).constructor(&:itself).constrained(included_in: [1, "2"])
+
+      expect((branch & t::Date).name).to eql("(Integer | String) & Date")
     end
 
     it "retains metadata on a nested composition of the same kind" do

@@ -164,10 +164,12 @@ module Dry
       private
 
       def operand_name(type)
-        return type.name unless type.is_a?(Composition)
-        return type.name if type.class.operator == self.class.operator && !type.is_a?(Implication)
+        name = type.name
+        type = type.type while type.is_a?(Decorator) || type.is_a?(Constructor)
+        return name unless type.is_a?(Composition)
+        return name if type.class.operator == self.class.operator && !type.is_a?(Implication)
 
-        "(#{type.name})"
+        "(#{name})"
       end
     end
   end
