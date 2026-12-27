@@ -60,15 +60,20 @@ module Dry
 
       private
 
+      # Keep the left result unless two schemas supply the same key, where
+      # Hash#merge gives the right value precedence. Only pair aligned arrays.
+      #
       # @api private
-      def merge_results(left_result, right_result)
-        case left_result
-        when ::Array
-          left_result.zip(right_result).map { merge_results(_1, _2) }
-        when ::Hash
-          left_result.merge(right_result)
+      def merge_results(lhs, rhs, prefer_right: false)
+        return lhs if lhs.equal?(rhs)
+
+        case [lhs, rhs]
+        in [::Hash, ::Hash]
+          lhs.merge(rhs) { |_, l, r| merge_results(l, r, prefer_right: true) }
+        in [::Array, ::Array] if lhs.size == rhs.size
+          lhs.zip(rhs).map { merge_results(_1, _2, prefer_right: prefer_right) }
         else
-          left_result
+          prefer_right ? rhs : lhs
         end
       end
     end
