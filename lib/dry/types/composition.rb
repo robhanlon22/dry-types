@@ -26,11 +26,26 @@ module Dry
 
       module Constrained
         def rule
-          left.rule.public_send(self.class.operator, right.rule)
+          rule_for(left).public_send(self.class.operator, rule_for(right))
         end
 
         def constrained?
           true
+        end
+
+        private
+
+        # A schema's outer rule only checks Hash, and a constructor's rule
+        # expects an already coerced value. Match the whole operand unless
+        # its rule describes everything it does.
+        def rule_for(type)
+          return type.rule if type.is_a?(Composition::Constrained)
+
+          if type.is_a?(::Dry::Types::Constrained) && [Nominal, Any.class, Array, Hash].include?(type.type.class)
+            type.rule
+          else
+            Types.Rule(case: type)
+          end
         end
       end
 
@@ -53,10 +68,14 @@ module Dry
         freeze
       end
 
+      # Groups mixed operators and nested implications with parentheses.
+      #
       # @return [String]
       #
       # @api public
-      def name = "#{left.name} #{self.class.operator} #{right.name}"
+      def name
+        "#{operand_name(left)} #{self.class.operator} #{operand_name(right)}"
+      end
 
       # @return [false]
       #
@@ -67,6 +86,12 @@ module Dry
       #
       # @api public
       def constrained? = false
+
+      # Apply additional constraints to the result of the composition.
+      #
+      # @return [Class]
+      # @api private
+      def constrained_type = ::Dry::Types::Constrained::Coercible
 
       # @return [Boolean]
       #
@@ -103,7 +128,9 @@ module Dry
       end
 
       # @api private
-      def failure(input, _error = nil)
+      def failure(input, error = nil)
+        return Result::Failure.new(input, error) if error
+
         result = try(input)
         if result.failure?
           result
@@ -133,6 +160,17 @@ module Dry
       #
       # @api public
       def to_proc = proc { |value| self.(value) }
+
+      private
+
+      def operand_name(type)
+        name = type.name
+        type = type.type while type.is_a?(Decorator) || type.is_a?(Constructor)
+        return name unless type.is_a?(Composition)
+        return name if type.class.operator == self.class.operator && !type.is_a?(Implication)
+
+        "(#{name})"
+      end
     end
   end
 end

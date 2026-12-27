@@ -80,6 +80,13 @@ RSpec.describe Dry::Types::Implication do
     it "returns failure when value did not pass" do
       expect(type.try({id: "id"})).to be_failure
     end
+
+    it "yields a failed consequent even when it has a default" do
+      type = t::Integer > t::String.default("unknown")
+
+      expect(type.try(1) { |failure| failure.input }).to eql(1)
+      expect(type.try(nil) { :failed }.input).to be_nil
+    end
   end
 
   describe "#success" do
@@ -160,6 +167,14 @@ RSpec.describe Dry::Types::Implication do
 
   describe "#rule" do
     let(:type) { t::Strict::Integer > t::Strict::String }
+
+    it "requires the title only when the id schema matches" do
+      rule = role_schema.rule
+
+      expect(rule.(id: "admin")).to be_failure
+      expect(rule.(id: "admin", title: "Administrator")).to be_success
+      expect(rule.(other: "ignored")).to be_success
+    end
 
     it "returns a rule" do
       rule = type.rule
