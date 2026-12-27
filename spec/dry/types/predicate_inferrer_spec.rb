@@ -93,6 +93,17 @@ RSpec.describe Dry::Types::PredicateInferrer, "#[]" do
     expect(Dry::Logic::Predicates.case?(predicate[:case?], "ab")).to be(true)
   end
 
+  it "keeps inferred predicates separate for registries with different capabilities" do
+    restricted = described_class.new(int?: true)
+    conditional = type(:integer) > type(:string)
+    positive = type(:integer) & type(:integer).constrained(gt: 0)
+
+    expect(restricted[conditional]).to be_empty
+    expect(inferrer[conditional]).to eql([{case?: conditional}])
+    expect(inferrer[positive]).to eql([:int?, {gt?: 0}])
+    expect(restricted[positive]).to eql([:int?])
+  end
+
   it "returns int? for a lax constructor integer type" do
     expect(inferrer[type("params.integer").lax]).to eql([:int?])
   end
