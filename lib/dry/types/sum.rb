@@ -86,7 +86,8 @@ module Dry
         end
       end
 
-      # @param [Hash] options
+      # Constrain the selected result while preserving optional values.
+      # A leading nil type keeps its own coercion.
       #
       # @return [Constrained,Sum]
       #

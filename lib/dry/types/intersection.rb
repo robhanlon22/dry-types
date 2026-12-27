@@ -6,7 +6,19 @@ require "dry/types/meta"
 
 module Dry
   module Types
-    # Intersection type
+    # An intersection applies both types to the same input, stopping at the
+    # first failure. Both types must accept the input.
+    #
+    # Successful hashes merge recursively, with the right value taking
+    # precedence on conflicting fields. Arrays of equal length combine
+    # element by element. Other results keep the left value at the top level.
+    #
+    # @example
+    #   types = Dry.Types
+    #   id = types.Hash(user: types.Hash(id: types::Params::Integer))
+    #   name = types.Hash(user: types.Hash(name: types::String))
+    #   (id & name)[user: {id: "1", name: "Sam"}]
+    #   # => {user: {id: 1, name: "Sam"}}
     #
     # @api public
     class Intersection
@@ -36,6 +48,9 @@ module Dry
       end
 
       # @param [Object] input
+      # @yieldparam [Result::Failure] failure the first failed attempt
+      # @return [Result] the merged success or the first failure
+      # @return [Object] the block result on failure if a block is given
       #
       # @api public
       def try(input)

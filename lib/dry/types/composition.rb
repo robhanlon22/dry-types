@@ -68,6 +68,8 @@ module Dry
         freeze
       end
 
+      # Groups mixed operators and nested implications with parentheses.
+      #
       # @return [String]
       #
       # @api public
@@ -87,6 +89,7 @@ module Dry
 
       # Apply additional constraints to the result of the composition.
       #
+      # @return [Class]
       # @api private
       def constrained_type = ::Dry::Types::Constrained::Coercible
 
